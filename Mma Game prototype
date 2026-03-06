@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Mini UFC Game</title>
+<style>
+body { text-align:center; font-family:Arial; background:#111; color:white; }
+#arena { width:700px; height:400px; margin:20px auto; background:#222; position:relative; overflow:hidden; border:2px solid white; }
+.fighter, .enemy { width:50px; height:100px; position:absolute; bottom:0; }
+.fighter { background:blue; left:50px; }
+.enemy { background:red; right:50px; }
+.health-bar { width:300px; height:20px; background:#555; margin:10px auto; position:relative; }
+.health { height:20px; background:green; width:100%; position:absolute; }
+</style>
+</head>
+<body>
+
+<h1>Mini UFC Game</h1>
+
+<div class="health-bar">
+  <div id="playerHealth" class="health"></div>
+</div>
+<div class="health-bar">
+  <div id="enemyHealth" class="health"></div>
+</div>
+
+<div id="arena">
+  <div id="player" class="fighter"></div>
+  <div id="enemy" class="enemy"></div>
+</div>
+
+<p>Arrow Left/Right = Move | W = Jump | A = Punch | S = Kick | D = Block</p>
+
+<script>
+let player = document.getElementById("player");
+let enemy = document.getElementById("enemy");
+let playerHealthBar = document.getElementById("playerHealth");
+let enemyHealthBar = document.getElementById("enemyHealth");
+
+let playerPos = 50;
+let enemyPos = 600;
+let playerHealth = 100;
+let enemyHealth = 100;
+let isBlocking = false;
+let isJumping = false;
+
+// Player Controls
+document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowLeft"){ playerPos = Math.max(0, playerPos - 15); player.style.left = playerPos + "px"; }
+    if(e.key === "ArrowRight"){ playerPos = Math.min(650, playerPos + 15); player.style.left = playerPos + "px"; }
+    if(e.key === "w" || e.key === "W"){ jump(player); }
+    if(e.key === "d" || e.key === "D"){ isBlocking = true; }
+    if(e.key === "a" || e.key === "A"){ attack("punch"); }
+    if(e.key === "s" || e.key === "S"){ attack("kick"); }
+});
+
+document.addEventListener("keyup", function(e){
+    if(e.key === "d" || e.key === "D"){ isBlocking = false; }
+});
+
+function jump(fighter){
+    if(!isJumping){
+        isJumping = true;
+        fighter.style.bottom = "150px";
+        setTimeout(()=>{ fighter.style.bottom = "0px"; isJumping = false; }, 500);
+    }
+}
+
+function attack(type){
+    let damage = (type === "punch") ? 5 : 10;
+    let playerRect = player.getBoundingClientRect();
+    let enemyRect = enemy.getBoundingClientRect();
+
+    if(!(playerRect.right < enemyRect.left || playerRect.left > enemyRect.right)){
+        if(!enemyBlocking){
+            enemyHealth -= damage;
+            enemyHealth = Math.max(0, enemyHealth);
+            enemyHealthBar.style.width = enemyHealth + "%";
+            checkWin();
+        }
+    }
+}
+
+// Enemy AI
+let enemyBlocking = false;
+setInterval(()=>{
+    // Move towards player
+    if(enemyPos > playerPos){ enemyPos -= 5; } else { enemyPos += 5; }
+    enemy.style.left = enemyPos + "px";
+
+    // Random block
+    enemyBlocking = Math.random() < 0.02;
+    
+    // Random attack
+    if(Math.random() < 0.03){
+        let damage = (Math.random()<0.5)? 5 : 10;
+        let playerRect = player.getBoundingClientRect();
+        let enemyRect = enemy.getBoundingClientRect();
+        if(!(playerRect.right < enemyRect.left || playerRect.left > enemyRect.right)){
+            if(!isBlocking){ playerHealth -= damage; playerHealth = Math.max(0, playerHealth); playerHealthBar.style.width = playerHealth + "%"; checkWin(); }
+        }
+    }
+
+}, 200);
+
+function checkWin(){
+    if(playerHealth <= 0){ alert("Enemy Wins!"); location.reload(); }
+    if(enemyHealth <= 0){ alert("You Win!"); location.reload(); }
+}
+</script>
+
+</body>
+</html>
